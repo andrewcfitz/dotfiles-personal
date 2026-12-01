@@ -111,7 +111,10 @@ EOF
 
   printf '\033]1;%s\007' "$session_name"
 
-  local tmux_cmd="tmux attach-session -t '${session_name}' 2>/dev/null || tmux new-session -s '${session_name}' -c ~/workspace"
+  # Same daemon wait as __skip_wait_for_tmux_daemon, inlined because the remote
+  # `zsh -c` doesn't source this file. etserver-spawned servers squat the socket too.
+  local tmux_wait='if [ -f /Library/LaunchDaemons/biz.fitz.tmux.plist ]; then i=0; while tmux ls 2>&1 | grep -qE "no server running|error connecting"; do i=$((i+1)); [ $i -gt 15 ] && { echo "tmux daemon is not up" >&2; exit 1; }; sleep 1; done; fi'
+  local tmux_cmd="${tmux_wait}; tmux attach-session -t '${session_name}' 2>/dev/null || tmux new-session -s '${session_name}' -c ~/workspace"
 
   if [[ "$is_local" == "true" ]]; then
     __skip_wait_for_tmux_daemon || return 1
