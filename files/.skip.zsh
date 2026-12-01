@@ -6,6 +6,22 @@ __skip_reset_terminal() {
   printf '\033[?1000l\033[?1002l\033[?1003l\033[?1006l'
 }
 
+__skip_wait_for_tmux_daemon() {
+  # A server started from this shell inherits its Local Network attribution and
+  # squats the socket the launchd daemon (biz.fitz.tmux) needs, so never start
+  # one here. Wait out launchd's respawn throttle instead.
+  [[ -f /Library/LaunchDaemons/biz.fitz.tmux.plist ]] || return 0
+  local out i
+  for i in {1..15}; do
+    out=$(tmux ls 2>&1)
+    [[ "$out" != *"no server running"* && "$out" != *"error connecting"* ]] && return 0
+    (( i == 1 )) && echo "Waiting for the tmux launchd daemon..."
+    sleep 1
+  done
+  echo "tmux daemon isn't up. Try: sudo launchctl kickstart -k system/biz.fitz.tmux" >&2
+  return 1
+}
+
 __skip_generate_name() {
   local -a adjectives nouns
   adjectives=(bold swift calm bright dark wild quick quiet sharp deep clear warm cold fast keen wise brave true fair strong)
@@ -98,6 +114,7 @@ EOF
   local tmux_cmd="tmux attach-session -t '${session_name}' 2>/dev/null || tmux new-session -s '${session_name}' -c ~/workspace"
 
   if [[ "$is_local" == "true" ]]; then
+    __skip_wait_for_tmux_daemon || return 1
     tmux attach-session -t "$session_name" 2>/dev/null || tmux new-session -s "$session_name" -c ~/workspace
   elif [[ "$use_ssh" == "true" ]]; then
     TERM=xterm-256color ssh -t $host "$tmux_cmd"
