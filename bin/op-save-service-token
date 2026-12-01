@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OP_REF="op://fitz-biz/OP_SERVICE_ACCOUNT_TOKEN_RW/credential"
+OP_REF="op://fitz-biz/OP_SERVICE_ACCOUNT_TOKEN/credential"
 CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/op"
 OUTPUT_FILE="${CACHE_DIR}/service-account-token"
 
